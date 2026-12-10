@@ -32,12 +32,18 @@ const DB = (() => {
     return method === "GET" || prefer.includes("representation") ? res.json() : null;
   }
 
+  // Anything that should be a time, a date, a number or one of a few fixed words is checked as it arrives,
+  // so a tampered value can never turn into page content.
+  const HHMM = v => (/^\d{1,2}:\d{2}$/.test(v || "") ? v : null);
+  const YMD = v => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "1970-01-01");
+  const STATUS = v => (["Present", "Late", "Excused"].includes(v) ? v : "Present");
+
   const toProgram = r => ({
-    id: r.id, name: r.name, date: r.date, type: r.type,
-    lateAfter: r.late_after, status: r.status, venue: r.venue, scanning: Boolean(r.scanning), paused: Boolean(r.paused),
+    id: Number(r.id), name: String(r.name || ""), date: YMD(r.date), type: r.type === "inout" ? "inout" : "in",
+    lateAfter: HHMM(r.late_after) || "00:00", status: ["Upcoming", "Ongoing", "Completed", "Cancelled"].includes(r.status) ? r.status : "Upcoming", venue: r.venue, scanning: Boolean(r.scanning), paused: Boolean(r.paused),
     term: r.term || null, counts: r.counts_for_clearance !== false,
     closedAt: r.closed_at ? Date.parse(r.closed_at) : null, reopenedAt: r.reopened_at ? Date.parse(r.reopened_at) : null,
-    open: r.open_time, start: r.start_time, end: r.end_time
+    open: HHMM(r.open_time) || "00:00", start: HHMM(r.start_time) || "00:00", end: HHMM(r.end_time) || "23:59"
   });
 
   return {
@@ -60,7 +66,7 @@ const DB = (() => {
       programs.forEach(x => (att[x.id] = {}));
       a.forEach(r => {
         if (att[r.program_id]) {
-          att[r.program_id][r.student_id] = { in: r.time_in, out: r.time_out, status: r.status, lateMin: r.late_minutes || 0, by: r.scanned_by, remark: r.remark };
+          att[r.program_id][r.student_id] = { in: HHMM(r.time_in), out: HHMM(r.time_out), status: STATUS(r.status), lateMin: Number(r.late_minutes) || 0, by: r.scanned_by, remark: r.remark };
         }
       });
     },

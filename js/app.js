@@ -45,7 +45,7 @@ const fmtTime=t=>{if(!t)return "—";const [h,m]=t.split(":").map(Number);return
 const fmtDur=m=>m<60?m+" min":Math.floor(m/60)+" hr"+(m%60?" "+m%60+" min":"");
 const fmtLate=m=>fmtDur(m)+" late";
 const lateText=r=>r&&r.status==="Late"&&r.lateMin>0?fmtLate(r.lateMin):"";
-const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/'/g,"&#39;");
 // A program is Ongoing from when attendance opens until it closes:
 //   check-in only: it closes at the official end
 //   check-in and check-out: it closes 24 hours after the official end, so check-outs can still be scanned
@@ -94,7 +94,7 @@ checker:[["scan","QR scanner"],["sdash","My summary"],["sqr","My QR code"],["shi
 function nav(){
 $("#nav").innerHTML=`<div class="brand"><b>North Coast Bohol Institute</b><span>Program attendance</span></div>`+
 (me&&me.must_change_pw?menus.student.filter(x=>x[0]==="spw"):menus[role]).map(([k,l])=>`<button class="${k===page||(page==="profile"&&k===profBack)?"on":""}" data-k="${k}">${l}</button>`).join("")+
-`<div class="role"><b>${role=="admin"?"Administrator":me.name}</b><br>${role=="admin"?"Full access":role=="checker"?"SBO officer":"Student"}<button id="out" style="margin-top:8px;border:1px solid #dcb57c;display:block;text-align:center;width:100%">Sign out</button></div>`;
+`<div class="role"><b>${esc(role=="admin"?"Administrator":me.name)}</b><br>${role=="admin"?"Full access":role=="checker"?"SBO officer":"Student"}<button id="out" style="margin-top:8px;border:1px solid #dcb57c;display:block;text-align:center;width:100%">Sign out</button></div>`;
 document.querySelectorAll("#nav [data-k]").forEach(b=>b.onclick=()=>{page=b.dataset.k;render()});
 $("#out").onclick=logout;
 }
@@ -113,7 +113,7 @@ const attention=reps.filter(o=>o.r.missing.length||o.r.late>=3).sort((a,b)=>b.r.
 const perfect=reps.filter(o=>o.r.attended>0&&o.r.late===0&&o.r.absent===0&&o.r.missing.length===0).sort((a,b)=>b.r.attended-a.r.attended||a.x.name.localeCompare(b.x.name)).slice(0,6);
 const sorters={rate:(a,b)=>(b.rate??-1)-(a.rate??-1),punct:(a,b)=>(b.punct??-1)-(a.punct??-1),absent:(a,b)=>b.absent-a.absent,missing:(a,b)=>b.missing-a.missing};
 const pc=v=>v===null?"—":Math.round(v*100)+"%";
-const person=o=>`<div class="listrow"><div><button class="link" data-pf="${o.x.id}">${esc(o.x.name)}</button><br><small>${o.x.course} year ${o.x.year}</small></div>`;
+const person=o=>`<div class="listrow"><div><button class="link" data-pf="${o.x.id}">${esc(o.x.name)}</button><br><small>${esc(o.x.course)} year ${o.x.year}</small></div>`;
 $("#view").innerHTML=`<div class="head"><div><h1>Dashboard</h1><p class="sub">${active.length} current students. ${finals.length?finals.length+" finished program"+(finals.length==1?"":"s")+" count toward clearance in this term.":"No finished programs count toward clearance in this term yet."}</p></div>
 <label>Term<select id="dt">${tl.map(t=>`<option>${esc(t)}</option>`).join("")}</select></label></div>
 <div class="panel"><div class="combo"><label>Find a student<input id="dq" role="combobox" aria-expanded="false" aria-controls="dsug" aria-autocomplete="list" autocomplete="off" placeholder="Name or student number"></label><ul id="dsug" class="sug hide" role="listbox"></ul></div>
@@ -124,11 +124,11 @@ $("#view").innerHTML=`<div class="head"><div><h1>Dashboard</h1><p class="sub">${
 <button class="statbtn" data-go="inactive"><b>${nAct}</b><span>Accounts not activated</span></button></div>
 <div class="two2"><div class="panel"><h2>Happening now</h2>${going.length?going.map(p=>{const t=progStats(p);return `<div class="listrow"><div><b>${esc(p.name)}</b><br><small>${fmtTime(p.start)} to ${fmtTime(p.end)}</small></div><span>${t.present+t.late} scanned in</span></div>`}).join(""):"<p>No program is open for scanning right now.</p>"}</div>
 <div class="panel"><h2>Coming up next</h2>${next?`<div class="listrow"><div><b>${esc(next.name)}</b><br><small>${next.date}, attendance opens ${fmtTime(next.open)}</small></div></div>`:"<p>No upcoming programs.</p>"}</div></div>
-${groups.length?`<div class="two2"><div class="panel callout"><small>Most punctual</small><h2>${best?best.name:"Not enough data"}</h2><p>${best?pc(best.punct)+" of scans on time":""}</p></div>
-<div class="panel callout bad"><small>Lowest attendance</small><h2>${worst.name}</h2><p>${pc(worst.rate)} attended, ${worst.absent} absence${worst.absent==1?"":"s"}</p></div></div>
+${groups.length?`<div class="two2"><div class="panel callout"><small>Most punctual</small><h2>${esc(best?best.name:"Not enough data")}</h2><p>${best?pc(best.punct)+" of scans on time":""}</p></div>
+<div class="panel callout bad"><small>Lowest attendance</small><h2>${esc(worst.name)}</h2><p>${pc(worst.rate)} attended, ${worst.absent} absence${worst.absent==1?"":"s"}</p></div></div>
 <div class="panel"><div class="head"><h2>Course and year</h2><label>Rank by<select id="ds"><option value="rate">Highest attendance</option><option value="punct">Most punctual</option><option value="absent">Most absences</option><option value="missing">Most missing slips</option></select></label></div>
 <div class="tablewrap"><table class="rank"><tr><th>Course and year</th><th>Students</th><th>Attendance</th><th>On time</th><th>Absences</th><th>Missing slips</th></tr>
-${[...groups].sort(sorters[dashSort]).map(g=>`<tr><td><b>${g.name}</b></td><td>${g.students}</td><td>${pc(g.rate)}<div class="bar"><i style="width:${Math.round((g.rate||0)*100)}%"></i></div></td><td>${pc(g.punct)}</td><td>${g.absent}</td><td>${g.missing}</td></tr>`).join("")}</table></div></div>`:`<div class="panel"><h2>Course and year</h2><p>Rankings appear after the first program of the term finishes.</p></div>`}
+${[...groups].sort(sorters[dashSort]).map(g=>`<tr><td><b>${esc(g.name)}</b></td><td>${g.students}</td><td>${pc(g.rate)}<div class="bar"><i style="width:${Math.round((g.rate||0)*100)}%"></i></div></td><td>${pc(g.punct)}</td><td>${g.absent}</td><td>${g.missing}</td></tr>`).join("")}</table></div></div>`:`<div class="panel"><h2>Course and year</h2><p>Rankings appear after the first program of the term finishes.</p></div>`}
 <div class="two2"><div class="panel"><h2>Needs attention</h2>${attention.length?attention.map(o=>person(o)+`<span>${o.r.missing.length} missing, ${o.r.late} late</span></div>`).join(""):"<p>No one needs attention right now.</p>"}</div>
 <div class="panel"><h2>Perfect record</h2>${perfect.length?perfect.map(o=>person(o)+`<span>${o.r.attended} of ${o.r.attended} on time</span></div>`).join(""):"<p>No one has a perfect record yet.</p>"}</div></div>`;
 $("#dt").value=term;$("#dt").onchange=e=>{dashTerm=e.target.value;render()};
@@ -149,13 +149,13 @@ const why=role==="admin"?"No program is open for scanning right now. A program o
 $("#view").innerHTML=`<h1>QR scanner</h1><div class="panel"><h2>Scanning isn’t available yet</h2><p>${why}</p><p class="hint">This page updates by itself. Once you can scan, the scanner appears here.</p></div>`;return}
 $("#view").innerHTML=`<h1>QR scanner</h1><p class="sub">Choose a program, then scan a student’s ID.</p>
 <div class="scan"><div class="panel"><h2>Scan</h2>
-<div class="row"><label>Program<select id="sp">${list.map(p=>`<option value="${p.id}" ${open[0]&&p.id==open[0].id?"selected":""}>${p.name} (${p.status})</option>`).join("")}</select></label></div>
+<div class="row"><label>Program<select id="sp">${list.map(p=>`<option value="${p.id}" ${open[0]&&p.id==open[0].id?"selected":""}>${esc(p.name)} (${p.status})</option>`).join("")}</select></label></div>
 <div class="row hide" id="modebox"><div class="seg" role="group" aria-label="Scan mode"><button type="button" data-mode="in">Check in</button><button type="button" data-mode="out">Check out</button></div><span class="hint" id="modehint"></span></div>
 <div class="row"><label style="flex:1">QR code value<input id="tok" placeholder="${role==="admin"?"Code or student number":"e.g. NCBI-7F3A91"}" autocomplete="off"></label><button class="btn" id="go">Record scan</button></div>
 <div id="reader" class="hide"></div>
 <div class="row"><button class="btn" id="cam">Start camera</button></div>
 <p class="sub" style="margin:0 0 6px">${DB.on?"No camera? Type the student’s QR code value above.":"Demo only: pick a student to simulate a scan:"}</p>
-<div class="row">${DB.on?"":students.map(s=>`<button class="btn alt" data-t="${s.token}">${s.name.split(" ")[0]}</button>`).join("")}${DB.on?"":`<button class="btn alt" data-t="NCBI-XXXXXX">Bad code</button>`}</div></div>
+<div class="row">${DB.on?"":students.map(s=>`<button class="btn alt" data-t="${esc(s.token)}">${esc(s.name.split(" ")[0])}</button>`).join("")}${DB.on?"":`<button class="btn alt" data-t="NCBI-XXXXXX">Bad code</button>`}</div></div>
 <div><div class="result" id="res" aria-live="polite"><h3>Ready to scan</h3><p class="big">Results appear here.</p></div></div></div>
 <div class="panel"><h2>Recent scans</h2><div class="tablewrap"><table id="lg"></table></div></div>`;
 document.querySelectorAll("#view [data-t]").forEach(b=>b.onclick=()=>doScan(b.dataset.t));
@@ -191,7 +191,7 @@ $("#view").innerHTML=`<div class="head"><div><h1>Students</h1><p class="sub" id=
 <div id="nudge"></div>
 <div class="panel"><div class="filters">
 <label class="grow">Search<input id="q" placeholder="Name, student number, or email"></label>
-<label>Course<select id="fc"><option value="">All courses</option>${courses.map(c=>`<option>${c}</option>`).join("")}</select></label>
+<label>Course<select id="fc"><option value="">All courses</option>${courses.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
 <label>Year<select id="fy"><option value="">All years</option>${[1,2,3,4].map(y=>`<option value="${y}">Year ${y}</option>`).join("")}</select></label>
 <label>Role<select id="fr"><option value="">All roles</option><option value="lead">Lead officers</option><option value="sbo">All SBO officers</option><option value="student">Students</option></select></label>
 <label>Show<select id="fs"><option value="current">Current students</option><option value="pending">Not activated yet</option><option value="inactive">Left school (inactive)</option><option value="">Everyone</option></select></label>
@@ -206,9 +206,9 @@ syncPage(pgSt,JSON.stringify(fl));const pgi=pageInfo(list.length,pgSt),shown=lis
 const np=students.filter(x=>x.active&&!x.pw).length;
 $("#nudge").innerHTML=np?`<div class="notice">${np} of ${students.filter(x=>x.active).length} current students haven’t activated their account yet. <button class="link" id="nudge-go">Print their activation codes</button> for the class representatives.</div>`:"";
 $("#st").innerHTML=list.length?`<tr><th>Student</th><th>Course and year</th><th>Email</th><th>Role</th><th>Status</th><th><span class="sr">Actions</span></th></tr>`+
-shown.map(x=>`<tr><td><button class="link" data-v="${x.id}">${x.name}</button><br><small>${x.no}</small></td><td>${x.course}, year ${x.year}</td><td>${x.email||"—"}</td>
+shown.map(x=>`<tr><td><button class="link" data-v="${x.id}">${esc(x.name)}</button><br><small>${esc(x.no)}</small></td><td>${esc(x.course)}, year ${x.year}</td><td>${esc(x.email||"—")}</td>
 <td>${x.lead?`<span class="tag Completed">Lead officer</span>`:x.checker?`<span class="tag Present">SBO officer</span>`:"Student"}</td>
-<td>${!x.active?`<span class="tag Absent">Inactive</span>${x.inactive_reason?`<br><small>${x.inactive_reason}</small>`:""}`:x.pw?`<span class="tag Present">Active</span>`:`<span class="tag Late">Not activated</span><br><small>Code: ${x.claim_code||"none"}</small>`}</td>
+<td>${!x.active?`<span class="tag Absent">Inactive</span>${x.inactive_reason?`<br><small>${esc(x.inactive_reason)}</small>`:""}`:x.pw?`<span class="tag Present">Active</span>`:`<span class="tag Late">Not activated</span><br><small>Code: ${esc(x.claim_code||"none")}</small>`}</td>
 <td class="act"><button class="kebab" data-m="${x.id}" aria-haspopup="menu" aria-label="Actions for ${esc(x.name)}">${DOTS}</button></td></tr>`).join(""):`<tr><td colspan="6">No students match these filters.</td></tr>`;
 document.querySelectorAll("#st .kebab").forEach(b=>b.onclick=e=>{e.stopPropagation();openMenu(b,b.dataset.m)});
 document.querySelectorAll("#st .link").forEach(b=>b.onclick=()=>studentDialog(students.find(x=>x.id==b.dataset.v)));renderPager("st-pg",list.length,pgSt,draw);const ng=$("#nudge-go");if(ng)ng.onclick=printDialog};
@@ -232,7 +232,7 @@ $("#view").innerHTML=`<div class="head"><div><h1>Clearance</h1><p class="sub">Sl
 <div id="reader" class="hide"></div><div id="desk-res"></div></div>
 <div class="panel"><div class="pills" id="cl-sum"></div><div class="filters">
 <label class="grow">Search<input id="cl-q" placeholder="Name or student number"></label>
-<label>Course<select id="cl-c"><option value="">All courses</option>${courses.map(c=>`<option>${c}</option>`).join("")}</select></label>
+<label>Course<select id="cl-c"><option value="">All courses</option>${courses.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
 <label>Year<select id="cl-y"><option value="">All years</option>${years.map(y=>`<option value="${y}">Year ${y}</option>`).join("")}</select></label>
 <label>Status<select id="cl-s"><option value="">All</option><option>Clear</option><option>Missing slips</option><option>Penalty pending</option></select></label>
 <label>Sort by<select id="cl-o"><option value="name">Name A to Z</option><option value="missing">Most missing slips</option><option value="late">Most late</option></select></label>
@@ -251,7 +251,7 @@ $("#cl-sum").innerHTML=finals.length?`<span class="pill ok"><b>${n("Clear")}</b>
 $("#cl-count").textContent="Showing "+list.length+" of "+all.length+" students";
 syncPage(pgCl,JSON.stringify(cl));const pgi=pageInfo(list.length,pgCl),pageItems=list.slice(pgi.a,pgi.a+pgCl.size);
 $("#cl-table").innerHTML=list.length?`<tr><th>Student</th><th>Course and year</th><th>Slips</th><th>Late</th><th>Excused</th><th>Status</th><th>Missing</th></tr>`+
-pageItems.map(o=>`<tr><td><button class="link" data-pf="${o.x.id}">${esc(o.x.name)}</button><br><small>${o.x.no}</small></td><td>${o.x.course}, year ${o.x.year}</td><td>${slipText(o.r)}</td><td>${o.r.late}</td><td>${o.r.excused}</td><td>${clearTag(o.r.status)}</td>
+pageItems.map(o=>`<tr><td><button class="link" data-pf="${o.x.id}">${esc(o.x.name)}</button><br><small>${esc(o.x.no)}</small></td><td>${esc(o.x.course)}, year ${o.x.year}</td><td>${slipText(o.r)}</td><td>${o.r.late}</td><td>${o.r.excused}</td><td>${clearTag(o.r.status)}</td>
 <td><small>${o.r.missing.length?o.r.missing.slice(0,2).map(m=>esc(m.p.name)+" ("+m.slip+")").join(", ")+(o.r.missing.length>2?" and "+(o.r.missing.length-2)+" more":""):"—"}</small></td></tr>`).join(""):`<tr><td>No students match these filters.</td></tr>`;
 document.querySelectorAll("#cl-table [data-pf]").forEach(b=>b.onclick=()=>openProfile(+b.dataset.pf,"clear"));renderPager("cl-pg",list.length,pgCl,draw)};
 $("#cl-t").onchange=e=>{cl.term=e.target.value;render()};
@@ -301,7 +301,7 @@ const rep=slipReport(s,term),rows=termRows(s,term),pens=penalties.filter(x=>x.st
 const roleBadge=s.lead?`<span class="tag Completed">Lead officer</span>`:s.checker?`<span class="tag Present">SBO officer</span>`:`<span class="tag Excused">Student</span>`;
 const acct=!s.active?`<span class="tag Absent">Inactive${s.inactive_reason?" ("+esc(s.inactive_reason)+")":""}</span>`:s.pw?`<span class="tag Present">Active</span>`:`<span class="tag Late">Not activated</span>`;
 $("#view").innerHTML=`<button class="link back" id="pf-back">← Back</button>
-<div class="profhead">${avatarHtml(s.id,"xl")}<div><h1>${esc(s.name)}</h1><p class="sub" style="margin:0 0 6px">${s.no}, ${s.course} year ${s.year}${s.email?", "+esc(s.email):""}</p><p style="margin:0">${roleBadge} ${acct}</p></div>
+<div class="profhead">${avatarHtml(s.id,"xl")}<div><h1>${esc(s.name)}</h1><p class="sub" style="margin:0 0 6px">${esc(s.no)}, ${esc(s.course)} year ${s.year}${s.email?", "+esc(s.email):""}</p><p style="margin:0">${roleBadge} ${acct}</p></div>
 <div class="btns"><button class="btn alt" id="pf-edit">Edit details</button><button class="btn alt" id="pf-print">Print clearance slip</button></div></div>
 <div class="head"><h2>Term</h2><label><span class="sr">Term</span><select id="pf-term">${tl.map(t=>`<option>${esc(t)}</option>`).join("")}</select></label></div>
 <div class="grid"><div class="stat"><b>${slipText(rep)}</b><span>Slips collected</span></div><div class="stat"><b>${rep.late}</b><span>Late${rep.lateMin?" ("+fmtDur(rep.lateMin)+" in total)":""}</span></div><div class="stat"><b>${rep.absent}</b><span>Programs missed</span></div><div class="stat"><b>${rep.excused}</b><span>Excused</span></div><div class="stat"><b>${clearTag(rep.status)}</b><span>Clearance</span></div></div>
@@ -374,12 +374,12 @@ const progs=programs.filter(p=>p.status==="Ongoing"||p.status==="Upcoming");
 $("#view").innerHTML=`<h1>Scan team</h1><p class="sub">Lead officers can scan as soon as attendance opens. Other SBO officers can scan once a lead officer, or you, has scanned their ID. Nothing here needs your attention during an event.</p>`+
 (officers.some(o=>o.lead)?"":`<div class="notice">There are no lead officers yet. Until you make one on the Students page, only you can scan officers in.</div>`)+
 (progs.map(p=>{const recs=att[p.id]||{};
-return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2>${p.name}</h2>${p.date}, ${fmtTime(p.open)} to ${fmtTime(p.end)} ${tag(p.status)}${p.paused?` <span class="tag Absent">Paused</span>`:""}</div>
+return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2>${esc(p.name)}</h2>${p.date}, ${fmtTime(p.open)} to ${fmtTime(p.end)} ${tag(p.status)}${p.paused?` <span class="tag Absent">Paused</span>`:""}</div>
 ${p.status==="Ongoing"?`<button class="btn ${p.paused?"":"alt"}" data-pz="${p.id}">${p.paused?"Resume scanning":"Pause scanning"}</button>`:""}</div>
 <div class="tablewrap"><table><tr><th>SBO officer</th><th>Can scan?</th><th>Scans made</th><th>Last scan</th></tr>
 ${officers.map(o=>{const mine=Object.values(recs).filter(r=>r.by===o.no),last=mine.map(r=>r.in).sort().pop(),out=(recs[o.id]||{}).out;
 const can=p.paused?"Paused":o.lead?(out?"No, scanned out":"Yes, lead officer"):isPresent(p.id,o.id)?"Yes, scanned in at "+recs[o.id].in:"Not yet, waiting to be scanned in";
-return `<tr><td>${o.name}${o.lead?` <span class="tag Completed">Lead</span>`:""}</td><td>${can}</td><td>${mine.length}</td><td>${last||"—"}</td></tr>`}).join("")||`<tr><td colspan="4">No SBO officers yet. Make one on the Students page.</td></tr>`}</table></div></div>`}).join("")||`<div class="panel">No upcoming or ongoing programs.</div>`);
+return `<tr><td>${esc(o.name)}${o.lead?` <span class="tag Completed">Lead</span>`:""}</td><td>${can}</td><td>${mine.length}</td><td>${last||"—"}</td></tr>`}).join("")||`<tr><td colspan="4">No SBO officers yet. Make one on the Students page.</td></tr>`}</table></div></div>`}).join("")||`<div class="panel">No upcoming or ongoing programs.</div>`);
 document.querySelectorAll("#view [data-pz]").forEach(b=>b.onclick=()=>runOnce("pz:"+b.dataset.pz,async()=>{const p=programs.find(x=>x.id==b.dataset.pz);
 try{await DB.setProgram(p.id,{paused:!p.paused});p.paused=!p.paused;render();toast(p.paused?"Scanning is paused for "+p.name+".":"Scanning resumed for "+p.name+".")}
 catch(e){toast("Couldn’t change that. Check the internet connection and try again.")}}));
@@ -408,7 +408,7 @@ catch(e){m("Couldn’t save the new password. Check the internet connection and 
 sdash(){
 const tl=termsList(),term=tl.includes(stTerm)?stTerm:currentTerm();stTerm=term;
 const r=slipReport(me,term),pens=penalties.filter(x=>x.student_id===me.id&&x.term===term);
-$("#view").innerHTML=`<div class="profhead">${avatarHtml(me.id,"xl")}<div><h1>${esc(me.name)}</h1><p class="sub" style="margin:0">${me.no}, ${me.course}, year ${me.year}</p></div></div>
+$("#view").innerHTML=`<div class="profhead">${avatarHtml(me.id,"xl")}<div><h1>${esc(me.name)}</h1><p class="sub" style="margin:0">${esc(me.no)}, ${esc(me.course)}, year ${me.year}</p></div></div>
 ${me.recovery_hash?"":`<div class="notice">Set up your recovery code so you can reset your own password if you forget it. <button class="link" id="go-rc">Set it up</button></div>`}
 <div class="notice hide" id="ph-nudge">Add your photo so officers can see you when you are scanned. <button class="link" id="go-ph">Add it on the My QR code page</button></div>
 <div class="head"><h2>Term</h2><label><span class="sr">Term</span><select id="st-t">${tl.map(t=>`<option>${esc(t)}</option>`).join("")}</select></label></div>
@@ -424,7 +424,7 @@ hydratePhotos($("#view"));
 sqr(){
 $("#view").innerHTML=`<h1>My QR code</h1><p class="sub">Show this to the scanner if you don’t have your school ID.</p>
 <div class="panel"><h2>Your photo</h2>${photoControl(me.id,true)}</div>
-<div class="panel" style="text-align:center"><div class="qrbox" id="qr"></div><p><b>${me.name}</b><br>${me.no}</p>
+<div class="panel" style="text-align:center"><div class="qrbox" id="qr"></div><p><b>${esc(me.name)}</b><br>${esc(me.no)}</p>
 <button class="btn" id="dl">Download QR code</button></div>`;
 bindPhoto(me.id);hydratePhotos($("#view"));
 new QRCode($("#qr"),{text:me.token,width:200,height:200});
@@ -433,7 +433,7 @@ $("#dl").onclick=()=>{const c=$("#qr canvas"),i=$("#qr img"),a=document.createEl
 shist(){
 $("#view").innerHTML=`<h1>My attendance</h1><p class="sub">Every program and how you were recorded. You can’t edit these records.</p>
 <div class="panel"><div class="tablewrap"><table><tr><th>Program</th><th>Date</th><th>Time in</th><th>Time out</th><th>Status</th></tr>
-${programs.filter(p=>p.status!=="Cancelled"&&p.status!=="Upcoming").map(p=>{const r=(att[p.id]||{})[me.id]||{};return `<tr><td>${p.name}</td><td>${p.date}</td><td>${r.in||"—"}</td><td>${p.type=="in"?"n/a":r.out||(r.in&&p.status==="Completed"?"No check-out":"—")}</td><td>${status(p,me)=="—"?"Not yet recorded":tag(status(p,me))+(lateText(r)?" "+lateText(r):"")}</td></tr>`}).join("")}</table></div></div>`;
+${programs.filter(p=>p.status!=="Cancelled"&&p.status!=="Upcoming").map(p=>{const r=(att[p.id]||{})[me.id]||{};return `<tr><td>${esc(p.name)}</td><td>${p.date}</td><td>${r.in||"—"}</td><td>${p.type=="in"?"n/a":r.out||(r.in&&p.status==="Completed"?"No check-out":"—")}</td><td>${status(p,me)=="—"?"Not yet recorded":tag(status(p,me))+(lateText(r)?" "+lateText(r):"")}</td></tr>`}).join("")}</table></div></div>`;
 }};
 
 // ---------- Attendance helpers ----------
@@ -467,7 +467,7 @@ function scannedBy(t){
 const e=Object.entries(t.scanners).sort((a,b)=>b[1]-a[1]);
 return e.length?"Scanned by: "+e.map(([k,n])=>esc(byName(k))+" ("+n+")").join(", "):"No scanner information recorded."}
 function programCard(p){const t=progStats(p);
-return `<div class="panel pcard"><div class="head"><div><h3>${p.name}</h3><p class="sub" style="margin:0">${p.date}, ${p.type==="inout"?"check-in and check-out":"check-in only"}, ${fmtTime(p.start)} to ${fmtTime(p.end)}</p></div>
+return `<div class="panel pcard"><div class="head"><div><h3>${esc(p.name)}</h3><p class="sub" style="margin:0">${p.date}, ${p.type==="inout"?"check-in and check-out":"check-in only"}, ${fmtTime(p.start)} to ${fmtTime(p.end)}</p></div>
 <div class="btns">${tag(p.status)}<button class="btn" data-v="${p.id}">View attendance</button></div></div>
 <div class="pills">${pills(p,t)}</div><p class="by">${scannedBy(t)}</p></div>`}
 
@@ -476,11 +476,11 @@ const recs=att[p.id]||{},people=students.filter(x=>x.active||recs[x.id]),io=p.ty
 const st=x=>{const r=recs[x.id];return r?r.status:p.status==="Completed"?"Absent":"none"};
 const courses=[...new Set(people.map(x=>x.course))].sort(),years=[...new Set(people.map(x=>x.year))].sort((a,b)=>a-b);
 $("#view").innerHTML=`<button class="link back" id="a-back">← All programs</button>
-<div class="head"><div><h1>${p.name}</h1><p class="sub">${p.date}, ${io?"check-in and check-out":"check-in only"}. Opens ${fmtTime(p.open)}, starts ${fmtTime(p.start)}, ends ${fmtTime(p.end)}, on time until ${fmtTime(p.lateAfter)}. ${tag(p.status)}</p></div></div>
+<div class="head"><div><h1>${esc(p.name)}</h1><p class="sub">${p.date}, ${io?"check-in and check-out":"check-in only"}. Opens ${fmtTime(p.open)}, starts ${fmtTime(p.start)}, ends ${fmtTime(p.end)}, on time until ${fmtTime(p.lateAfter)}. ${tag(p.status)}</p></div></div>
 <div class="panel"><div class="pills">${pills(p,progStats(p))}</div><p class="by">${scannedBy(progStats(p))}</p></div>
 <div class="panel"><div class="filters">
 <label class="grow">Search students<input id="d-q" placeholder="Name or student number"></label>
-<label>Course<select id="d-c"><option value="">All courses</option>${courses.map(c=>`<option>${c}</option>`).join("")}</select></label>
+<label>Course<select id="d-c"><option value="">All courses</option>${courses.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
 <label>Year<select id="d-y"><option value="">All years</option>${years.map(y=>`<option value="${y}">Year ${y}</option>`).join("")}</select></label>
 <label>Status<select id="d-s"><option value="">All</option><option value="Present">On time</option><option value="Late">Late</option><option value="Absent">Absent</option><option value="Excused">Excused</option>${p.status!=="Completed"?`<option value="none">Not yet scanned</option>`:""}</select></label>
 ${io?`<label>Check-out<select id="d-o"><option value="">All</option><option value="out">Checked out</option><option value="noout">No check-out</option></select></label>`:""}
@@ -496,7 +496,7 @@ rows.sort(cmp);
 $("#d-count").textContent="Showing "+rows.length+" of "+people.length+" students";
 syncPage(pgDet,JSON.stringify([p.id,ad]));const pgi=pageInfo(rows.length,pgDet),pageRows=rows.slice(pgi.a,pgi.a+pgDet.size);
 $("#d-table").innerHTML=rows.length?`<tr><th>Student</th><th>Course and year</th><th>Time in</th>${io?"<th>Time out</th>":""}<th>Status</th><th>Late by</th><th>Scanned by</th><th><span class="sr">Actions</span></th></tr>`+
-pageRows.map(x=>{const r=R(x),s=st(x);return `<tr><td><button class="link" data-pf="${x.id}">${esc(x.name)}</button><br><small>${x.no}</small></td><td>${x.course}, year ${x.year}</td><td>${r.in||"—"}</td>${io?`<td>${r.out||(r.in&&p.status==="Completed"?"No check-out":"—")}</td>`:""}<td>${s==="none"?"Not yet scanned":tag(s)}</td><td>${r.status==="Late"&&r.lateMin>0?fmtDur(r.lateMin):"—"}</td><td>${r.by?esc(byName(r.by)):"—"}</td><td class="nowrap">${p.status==="Upcoming"?"":`<button class="btn alt" data-k="${x.id}">Correct</button>`}</td></tr>`}).join(""):`<tr><td>No students match these filters.</td></tr>`;
+pageRows.map(x=>{const r=R(x),s=st(x);return `<tr><td><button class="link" data-pf="${x.id}">${esc(x.name)}</button><br><small>${esc(x.no)}</small></td><td>${esc(x.course)}, year ${x.year}</td><td>${r.in||"—"}</td>${io?`<td>${r.out||(r.in&&p.status==="Completed"?"No check-out":"—")}</td>`:""}<td>${s==="none"?"Not yet scanned":tag(s)}</td><td>${r.status==="Late"&&r.lateMin>0?fmtDur(r.lateMin):"—"}</td><td>${r.by?esc(byName(r.by)):"—"}</td><td class="nowrap">${p.status==="Upcoming"?"":`<button class="btn alt" data-k="${x.id}">Correct</button>`}</td></tr>`}).join(""):`<tr><td>No students match these filters.</td></tr>`;
 document.querySelectorAll("#d-table [data-k]").forEach(b=>b.onclick=()=>correctDialog(p,students.find(v=>v.id==b.dataset.k),()=>attendDetail(p)));
 document.querySelectorAll("#d-table [data-pf]").forEach(b=>b.onclick=()=>openProfile(+b.dataset.pf,"attend"));renderPager("d-pg",rows.length,pgDet,draw)};
 $("#d-q").oninput=e=>{ad.q=e.target.value;draw()};
@@ -586,7 +586,7 @@ const x=students.find(v=>v.token===q.toUpperCase()||v.no===q);
 if(!x){box.innerHTML=`<p class="err" role="alert">No student matches “${esc(q)}”.</p>`;return}
 stopCam();
 const term=cl.term||currentTerm(),r=slipReport(x,term);
-box.innerHTML=`<div class="deskcard">${avatarHtml(x.id,"lg")}<div><h3>${esc(x.name)}</h3><small>${x.no}, ${x.course} year ${x.year}</small>
+box.innerHTML=`<div class="deskcard">${avatarHtml(x.id,"lg")}<div><h3>${esc(x.name)}</h3><small>${esc(x.no)}, ${esc(x.course)} year ${x.year}</small>
 <p style="margin:8px 0 4px"><b>${slipText(r)} slips</b> ${clearTag(r.status)}</p>
 <p style="margin:0 0 10px">${r.missing.length?"Missing: "+r.missing.map(m=>esc(m.p.name)+" ("+m.slip+")").join(", "):"No missing slips."}</p>
 <button class="btn" id="desk-open">Open profile</button></div></div>`;
@@ -594,8 +594,9 @@ hydratePhotos(box);$("#desk-open").onclick=()=>openProfile(x.id,"clear")}
 
 // ---------- Photos: small, square, and shrunk on the device before saving ----------
 const AVATAR='<svg viewBox="0 0 64 64" role="img" aria-label="No photo yet"><rect width="64" height="64" fill="#dcb57c"/><circle cx="32" cy="25" r="11" fill="#3c0120"/><path d="M10 64c0-14 10-22 22-22s22 8 22 22z" fill="#3c0120"/></svg>';
-const avatarHtml=(id,cls)=>{const u=photos[id];return `<span class="avatar ${cls||""}" data-ph="${id}">${u?`<img src="${u}" alt="">`:AVATAR}</span>`};
-async function fetchPhoto(id){if(id in photos)return photos[id];try{photos[id]=(await DB.getPhoto(id))||false}catch(e){photos[id]=false}return photos[id]}
+const avatarHtml=(id,cls)=>{const u=PHOTO_OK.test(photos[id]||"")?photos[id]:"";return `<span class="avatar ${cls||""}" data-ph="${id}">${u?`<img src="${esc(u)}" alt="">`:AVATAR}</span>`};
+const PHOTO_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+async function fetchPhoto(id){if(id in photos)return PHOTO_OK.test(photos[id]||"")?photos[id]:false;try{const u=await DB.getPhoto(id);photos[id]=typeof u==="string"&&u.length<200000&&PHOTO_OK.test(u)?u:false}catch(e){photos[id]=false}return photos[id]}
 function hydratePhotos(root){(root||document).querySelectorAll("[data-ph]").forEach(async el=>{const u=await fetchPhoto(+el.dataset.ph);if(u&&el.isConnected)el.innerHTML=`<img src="${u}" alt="">`})}
 function loadImage(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("unreadable"))};i.src=u})}
 async function processPhoto(file){
@@ -707,16 +708,16 @@ document.body.classList.add("printing");
 try{window.print()}catch(e){document.body.classList.remove("printing");sh.remove();toast("Printing isn’t available here. Open the site in its own browser tab and try again.")}}
 function printSlip(s,term){
 const r=slipReport(s,term),rows=termRows(s,term);
-printHtml(`<section class="sheet-sec"><h2>Clearance slip</h2><p><b>${esc(s.name)}</b>, ${s.no}, ${s.course} year ${s.year}<br>Term: ${esc(term)}</p>
+printHtml(`<section class="sheet-sec"><h2>Clearance slip</h2><p><b>${esc(s.name)}</b>, ${esc(s.no)}, ${esc(s.course)} year ${s.year}<br>Term: ${esc(term)}</p>
 <table><tr><th>Program</th><th>Date</th><th>Check-in</th><th>Check-out</th><th>Result</th></tr>
 ${rows.map(x=>`<tr><td>${esc(x.p.name)}${x.p.counts===false?" (not counted)":""}</td><td>${x.p.date}</td><td>${x.inT}</td><td>${x.outT}</td><td>${x.result}</td></tr>`).join("")}</table>
 <p><b>Slips: ${slipText(r)}.</b> ${r.excused?r.excused+" excused. ":""}Status: ${r.status}${r.settled&&!r.unresolved&&r.missing.length?" (penalty settled)":""}.</p>
 <p>Admin signature: ______________________ &nbsp;&nbsp; Date: ______________</p></section>`)}
 function printClearanceList(items,term){
 const g={};items.forEach(o=>{const k=o.x.course+", year "+o.x.year;(g[k]=g[k]||[]).push(o)});
-printHtml(Object.keys(g).sort().map(k=>`<section class="sheet-sec"><h2>Clearance list: ${k}</h2><p>${esc(term)}</p>
+printHtml(Object.keys(g).sort().map(k=>`<section class="sheet-sec"><h2>Clearance list: ${esc(k)}</h2><p>${esc(term)}</p>
 <table><tr><th>Student no.</th><th>Name</th><th>Slips</th><th>Missing</th><th>Status</th><th>Signature</th></tr>
-${g[k].sort((a,b)=>a.x.name.localeCompare(b.x.name)).map(o=>`<tr><td>${o.x.no}</td><td>${esc(o.x.name)}</td><td>${slipText(o.r)}</td><td>${o.r.missing.length?o.r.missing.map(m=>esc(m.p.name)+" ("+m.slip+")").join(", "):"—"}</td><td>${o.r.status}</td><td></td></tr>`).join("")}</table></section>`).join(""))}
+${g[k].sort((a,b)=>a.x.name.localeCompare(b.x.name)).map(o=>`<tr><td>${esc(o.x.no)}</td><td>${esc(o.x.name)}</td><td>${slipText(o.r)}</td><td>${o.r.missing.length?o.r.missing.map(m=>esc(m.p.name)+" ("+m.slip+")").join(", "):"—"}</td><td>${o.r.status}</td><td></td></tr>`).join("")}</table></section>`).join(""))}
 
 // ---------- Pages for long lists ----------
 const PAGE_SIZES=[10,25,50,100];
@@ -884,14 +885,14 @@ if(a==="sbo"){const on=!x.checker;try{await DB.setStudent(x.id,on?{checker:true}
 if(a==="lead"){const on=!x.lead;try{await DB.setStudent(x.id,{lead:on,checker:true});x.lead=on;x.checker=true;views.students();toast(x.name+(on?" is now a lead officer.":" is no longer a lead officer."))}catch(e){fail()}return}
 if(a==="on"){try{await DB.setStudent(x.id,{active:true,inactive_reason:null});x.active=true;x.inactive_reason=null;views.students();toast(x.name+"’s account is active again.")}catch(e){fail()}return}
 if(a==="off")return dialog(`<form class="dform"><h2>Deactivate account</h2>
-<p>${x.name} won’t be able to sign in or be scanned. Their attendance history is kept, and you can reactivate the account later.</p>
+<p>${esc(x.name)} won’t be able to sign in or be scanned. Their attendance history is kept, and you can reactivate the account later.</p>
 <label>Reason<select id="d-r"><option>Graduated</option><option>Dropped out</option><option>Transferred</option><option>Other</option></select></label>
 <div class="dbtn"><button type="button" class="btn alt" id="d-c">Cancel</button><button type="submit" class="btn warn">Deactivate</button></div></form>`,d=>{
 $("#d-c").onclick=()=>d.close();
 d.querySelector("form").onsubmit=async e=>{e.preventDefault();const r=$("#d-r").value;
 try{await DB.setStudent(x.id,{active:false,inactive_reason:r});x.active=false;x.inactive_reason=r;d.close();views.students();toast(x.name+" was deactivated ("+r.toLowerCase()+").")}catch(err){fail()}}});
 if(a==="reset")return dialog(`<form class="dform"><h2>${x.pw?"Reset password":"New activation code"}</h2>
-<p>${x.pw?`${x.name}’s current password will stop working. They will get a new activation code and choose a new password.`:`This replaces ${x.name}’s activation code. The old code will stop working.`}</p>
+<p>${x.pw?`${esc(x.name)}’s current password will stop working. They will get a new activation code and choose a new password.`:`This replaces ${esc(x.name)}’s activation code. The old code will stop working.`}</p>
 <div class="dbtn"><button type="button" class="btn alt" id="r-c">Cancel</button><button type="submit" class="btn">${x.pw?"Reset password":"Create new code"}</button></div></form>`,d=>{
 $("#r-c").onclick=()=>d.close();
 d.querySelector("form").onsubmit=async e=>{e.preventDefault();
@@ -939,8 +940,8 @@ while(students.some(x=>x.claim_code===c)||(used&&used.has(c)));
 if(used)used.add(c);return c}
 
 function showCode(d,x,title){
-d.innerHTML=`<div class="dform"><h2>${title}</h2><p>Give this code to ${x.name}, through the class representative:</p><p class="cred">${x.claim_code}</p>
-<p class="hint">The student opens the site, chooses “Activate your account”, and enters their student number (${x.no}) and this code to choose a password.</p>
+d.innerHTML=`<div class="dform"><h2>${title}</h2><p>Give this code to ${esc(x.name)}, through the class representative:</p><p class="cred">${esc(x.claim_code)}</p>
+<p class="hint">The student opens the site, chooses “Activate your account”, and enters their student number (${esc(x.no)}) and this code to choose a password.</p>
 <div class="dbtn"><button type="button" class="btn" id="c-ok">Done</button></div></div>`;
 $("#c-ok").onclick=()=>{d.close();views.students()}}
 
@@ -1030,7 +1031,7 @@ if(!all().length)return toast("There are no current students yet.");
 const courses=[...new Set(all().map(x=>x.course))].sort(),years=[...new Set(all().map(x=>x.year))].sort((a,b)=>a-b);
 dialog(`<div class="dform"><h2>Print activation codes</h2>
 <p>Choose a class, then print its sheet for the class representative. Each sheet has a box to tick when a student receives their code.</p>
-<div class="two"><label>Course<select id="p-c"><option value="">All courses</option>${courses.map(c=>`<option>${c}</option>`).join("")}</select></label>
+<div class="two"><label>Course<select id="p-c"><option value="">All courses</option>${courses.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
 <label>Year<select id="p-y"><option value="">All years</option>${years.map(y=>`<option value="${y}">Year ${y}</option>`).join("")}</select></label></div>
 <label>Include<select id="p-w"><option value="pending">Only students who haven’t activated yet</option><option value="all">Everyone in the class</option></select></label>
 <p class="hint">Students who already activated are marked “Activated” on the sheet, and their code no longer works. To give someone a brand new code, use Reset password on their row.</p>
@@ -1046,10 +1047,10 @@ $("#p-go").onclick=()=>printSheet(pick())})}
 function printSheet(list){
 const groups={};list.forEach(x=>{const g=x.course+", year "+x.year;(groups[g]=groups[g]||[]).push(x)});
 const site=location.href.split("#")[0];
-printHtml(Object.keys(groups).sort().map(g=>`<section class="sheet-sec"><h2>${g}</h2>
-<p>Activation codes for the class representative. Give each student their code. To activate: open <b>${site}</b>, choose “Activate your account”, enter your student number and your code, then choose a password. Keep your code private. Students marked “Activated” already have their password.</p>
+printHtml(Object.keys(groups).sort().map(g=>`<section class="sheet-sec"><h2>${esc(g)}</h2>
+<p>Activation codes for the class representative. Give each student their code. To activate: open <b>${esc(site)}</b>, choose “Activate your account”, enter your student number and your code, then choose a password. Keep your code private. Students marked “Activated” already have their password.</p>
 <table><tr><th>Student no.</th><th>Name</th><th>Activation code</th><th>Received</th></tr>
-${groups[g].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<tr><td>${x.no}</td><td>${x.name}</td><td><b>${x.claim_code||"none"}</b></td><td>${x.pw?"Activated":`<span class="box"></span>`}</td></tr>`).join("")}</table></section>`).join(""))}
+${groups[g].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.name)}</td><td><b>${esc(x.claim_code||"none")}</b></td><td>${x.pw?"Activated":`<span class="box"></span>`}</td></tr>`).join("")}</table></section>`).join(""))}
 
 // ---------- Scan logic ----------
 function doScan(token){return runOnce("scan:"+String(token||"").trim().toUpperCase(),()=>doScanRun(token))}
@@ -1103,10 +1104,10 @@ const c=cam;cam=null;c.stop().then(()=>c.clear()).catch(()=>{});
 const r=$("#reader"),b=$("#cam");if(r)r.classList.add("hide");if(b)b.textContent="Start camera";
 }
 function showRes(r){const e=$("#res");if(!e)return;e.className="result "+r.cls;
-e.innerHTML=`<div class="resrow">${r.s?avatarHtml(r.s.id,"lg"):`<span class="avatar lg">${AVATAR}</span>`}<div><h3>${r.title}</h3><p>${r.msg}</p>${r.s?`<p class="big">${r.s.no} · ${r.s.course}, year ${r.s.year}</p>`:""}${r.act?`<p class="big">${r.p.name} · ${r.act} at ${r.t}</p>`:""}</div></div>`;
+e.innerHTML=`<div class="resrow">${r.s?avatarHtml(r.s.id,"lg"):`<span class="avatar lg">${AVATAR}</span>`}<div><h3>${esc(r.title)}</h3><p>${esc(r.msg)}</p>${r.s?`<p class="big">${esc(r.s.no)} · ${esc(r.s.course)}, year ${r.s.year}</p>`:""}${r.act?`<p class="big">${esc(r.p.name)} · ${r.act} at ${r.t}</p>`:""}</div></div>`;
 if(r.s)hydratePhotos(e)}
 function paintLog(){const l=$("#lg");if(!l)return;
-l.innerHTML=log.length?`<tr><th>Time</th><th>Student</th><th>Result</th></tr>`+log.slice(0,8).map(r=>`<tr><td>${r.time}</td><td>${r.name}</td><td>${r.title}</td></tr>`).join(""):`<tr><td>No scans yet. Scan a student to start.</td></tr>`}
+l.innerHTML=log.length?`<tr><th>Time</th><th>Student</th><th>Result</th></tr>`+log.slice(0,8).map(r=>`<tr><td>${r.time}</td><td>${esc(r.name)}</td><td>${esc(r.title)}</td></tr>`).join(""):`<tr><td>No scans yet. Scan a student to start.</td></tr>`}
 // ---------- Sign in (demo only: real accounts need server-side checks) ----------
 const err=m=>{$("#le").textContent=m};
 // ---------- Staying signed in (this tab only) ----------
